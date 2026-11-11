@@ -1,10 +1,11 @@
-# data and outputs are never committed
-data/
-artifacts/
+# data and outputs are never committed (leading / = repo root only;
+# a bare `data/` would also hide src/recsys/data/)
+/data/
+/artifacts/
 *.parquet
 
 # private working notes
-notes/
+/notes/
 
 # python
 __pycache__/
