@@ -1,0 +1,21 @@
+# Phase 1: data pipeline + popularity and matrix-factorization baselines.
+# Note: write floats as 0.001, not 1e-3 (PyYAML reads 1e-3 as a string).
+seed: 42
+
+data:
+  raw_dir: data/raw              # where scripts/download_data.sh unzips KuaiRec
+  interim_dir: data/interim      # parquet cache of the raw CSVs
+  processed_dir: data/processed  # train / val / test_full + meta.json
+  positive_threshold: 2.0        # label = 1 if watch_ratio >= threshold
+  val_fraction: 0.1              # latest 10% of big-matrix interactions -> validation
+
+eval:
+  ks: [10, 50, 100]
+  batch_size: 1024
+
+mf:
+  dim: 64
+  lr: 0.005
+  weight_decay: 0.00001
+  epochs: 20
+  batch_size: 4096
