@@ -11,16 +11,25 @@ import pandas as pd
 
 
 def clean_interactions(df: pd.DataFrame, require_timestamp: bool = True) -> pd.DataFrame:
-    """Remove rows that cannot be used.
+    """Remove rows that cannot be used and keep one row per (user, video) pair.
 
     - Drop rows whose `watch_ratio` is missing.
     - If `require_timestamp`, also drop rows whose `timestamp` is missing
       (needed for the big matrix, which is split by time; not needed for the small matrix).
-    - Drop exact duplicate rows.
+    - A user can watch the same video several times (about 18% of big-matrix rows are
+      repeats). Keep only the earliest row (smallest timestamp) of each
+      (user_id, video_id) pair, so that a pair can never appear in both train and
+      validation. This also removes exact duplicate rows.
 
     Returns a new DataFrame with a fresh 0..n-1 index.
     """
-    raise NotImplementedError("clean_interactions")
+    out = df.copy()
+    out = out.dropna(subset = ['watch_ratio'])
+    if require_timestamp:
+        out = out.dropna(subset = ['timestamp'])
+    out = out.sort_values('timestamp').drop_duplicates(subset = ['user_id', 'video_id'], keep = 'first')
+    out = out.reset_index(drop = True)
+    return out
 
 
 def add_label(df: pd.DataFrame, threshold: float = 2.0) -> pd.DataFrame:

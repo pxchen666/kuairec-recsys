@@ -28,6 +28,20 @@ def test_clean_drops_exact_duplicates(raw_df):
     assert len(out) == 8
 
 
+def test_clean_keeps_earliest_row_per_user_video_pair(raw_df):
+    # User 14 watches video 148 two more times: once later and once earlier than the first row.
+    # The earlier view is appended last, so "keep the first row in file order" is not enough.
+    later = raw_df.iloc[[0]].assign(timestamp=1593899999.0, watch_ratio=3.0)
+    earlier = raw_df.iloc[[0]].assign(timestamp=1593800000.0, watch_ratio=0.25)
+    df = pd.concat([raw_df, later, earlier], ignore_index=True)
+    out = clean_interactions(df)
+    assert len(out) == 8
+    pair = out[(out["user_id"] == 14) & (out["video_id"] == 148)]
+    assert len(pair) == 1
+    assert pair["timestamp"].iloc[0] == 1593800000.0
+    assert pair["watch_ratio"].iloc[0] == 0.25
+
+
 def test_clean_resets_index(raw_df):
     raw_df.loc[0, "watch_ratio"] = np.nan
     out = clean_interactions(raw_df)
