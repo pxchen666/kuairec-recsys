@@ -18,4 +18,9 @@ def temporal_split(
     Returns:
         (train, val, cutoff), each DataFrame with a fresh 0..n-1 index.
     """
-    raise NotImplementedError("temporal_split")
+    cutoff = df["timestamp"].quantile(1 - val_fraction)
+    train = df[df["timestamp"] < cutoff]
+    val = df[df["timestamp"] >= cutoff]
+    train = train.reset_index(drop=True)
+    val = val.reset_index(drop=True)
+    return train, val, cutoff
