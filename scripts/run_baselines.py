@@ -1,7 +1,8 @@
 """Train and evaluate the Phase 1 baselines (popularity, BPR matrix factorization).
 
 Usage:
-    uv run python scripts/run_baselines.py --config configs/phase1.yaml
+    uv run python scripts/run_baselines.py                      # all baselines
+    uv run python scripts/run_baselines.py --models popularity  # only the ones listed
 
 Each model is fitted on train and evaluated under two protocols:
     val        later slice of the big matrix; whole catalogue ranked, train exposures excluded
@@ -30,6 +31,13 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="configs/phase1.yaml")
     parser.add_argument("--device", default=None, help="cpu / mps / cuda (default: auto)")
+    parser.add_argument(
+        "--models",
+        nargs="+",
+        default=["popularity", "mf_bpr"],
+        choices=["popularity", "mf_bpr"],
+        help="which baselines to run (default: all)",
+    )
     args = parser.parse_args()
     cfg = load_config(args.config)
     set_seed(cfg["seed"])
@@ -47,10 +55,13 @@ def main() -> None:
     device = get_device(args.device)
     print(f"device={device} n_users={n_users:,} n_items={n_items:,}")
 
-    models = {
-        "popularity": PopularityRecommender(n_items),
-        "mf_bpr": MFRecommender(n_users, n_items, device=device, seed=cfg["seed"], **cfg["mf"]),
+    builders = {
+        "popularity": lambda: PopularityRecommender(n_items),
+        "mf_bpr": lambda: MFRecommender(
+            n_users, n_items, device=device, seed=cfg["seed"], **cfg["mf"]
+        ),
     }
+    models = {name: builders[name]() for name in args.models}
 
     results: dict[str, dict] = {}
     for name, model in models.items():

@@ -47,8 +47,8 @@ def build_id_map(ids: Iterable[int]) -> dict[int, int]:
     """
     unique_ids = sorted(set(ids))
     unique_id_map = {}
-    for i, j in enumerate(unique_ids):
-        unique_id_map[j] = i
+    for i, raw_id in enumerate(unique_ids):
+        unique_id_map[raw_id] = i
     return unique_id_map
 
 
