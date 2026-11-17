@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 from recsys.models.base import Recommender
+from recsys.eval.metrics import recall_at_k, hit_rate_at_k, ndcg_at_k
 
 
 def evaluate_topk(
@@ -41,4 +42,36 @@ def evaluate_topk(
         {"recall@k": ..., "ndcg@k": ..., "hit@k": ... for each k in ks, "n_users": ...}
         where each metric is the mean over evaluated users and n_users is how many there were.
     """
-    raise NotImplementedError("evaluate_topk")
+    truth = eval_df[eval_df["label"] == 1].groupby("user_idx")["item_idx"].apply(list).to_dict()
+    users = np.array(sorted(truth))
+    if exclude_df is not None:
+        exclude = exclude_df.groupby("user_idx")["item_idx"].apply(list).to_dict()
+    else:
+        exclude = {}
+    sums = {}
+    for k in ks:
+        sums[f"recall@{k}"] = 0.0
+        sums[f"ndcg@{k}"] = 0.0
+        sums[f"hit@{k}"] = 0.0
+
+    for start in range(0, len(users), batch_size):
+        batch_users = users[start : start + batch_size]
+        scores = np.array(model.score_users(batch_users), dtype=np.float32)
+        if candidate_items is not None:
+            allowed = np.zeros(scores.shape[1], dtype=bool)
+            allowed[candidate_items] = True
+            scores[:, ~allowed] = -np.inf
+        for i, u in enumerate(batch_users):
+            if u in exclude:
+                scores[i, exclude[u]] = -np.inf
+            order = np.argsort(-scores[i])
+            ranked = order[np.isfinite(scores[i, order])]
+            for k in ks:
+                sums[f"recall@{k}"] += recall_at_k(ranked, truth[u], k)
+                sums[f"ndcg@{k}"] += ndcg_at_k(ranked, truth[u], k)
+                sums[f"hit@{k}"] += hit_rate_at_k(ranked, truth[u], k)
+    result = {}
+    for name, total in sums.items():
+        result[name] = total / len(users)
+    result["n_users"] = len(users)
+    return result

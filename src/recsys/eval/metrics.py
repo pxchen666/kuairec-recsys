@@ -13,7 +13,7 @@ import numpy as np
 def recall_at_k(ranked_items: np.ndarray, relevant_items: np.ndarray, k: int) -> float:
     """Fraction of the relevant items that appear in the top k: |top-k ∩ relevant| / |relevant|."""
     hits = np.isin(ranked_items[:k], relevant_items)
-    return float(hits.sum()/ len(relevant_items))
+    return float(hits.sum() / len(relevant_items))
 
 
 def hit_rate_at_k(ranked_items: np.ndarray, relevant_items: np.ndarray, k: int) -> float:
@@ -30,9 +30,8 @@ def ndcg_at_k(ranked_items: np.ndarray, relevant_items: np.ndarray, k: int) -> f
     NDCG@k = DCG@k / IDCG@k.
     """
     hits = np.isin(ranked_items[:k], relevant_items)
-    ranks = np.arange(1,len(hits)+1)
-    discounts = 1/np.log2(ranks + 1)
+    ranks = np.arange(1, len(hits) + 1)
+    discounts = 1 / np.log2(ranks + 1)
     dcg = (hits * discounts).sum()
-    idcg = discounts[:min(k, len(relevant_items))].sum()
-    return float(dcg/idcg) if idcg > 0 else 0.0
-
+    idcg = discounts[: min(k, len(relevant_items))].sum()
+    return float(dcg / idcg) if idcg > 0 else 0.0
