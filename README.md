@@ -37,8 +37,19 @@ least twice the video's length. Metrics: Recall@K, NDCG@K and HitRate@K.
 
 | Model | Recall@50 (val) | NDCG@50 (val) | Recall@50 (test_full) | NDCG@50 (test_full) |
 |---|---|---|---|---|
-| Popularity | – | – | – | – |
+| Popularity | 0.0285 | 0.0131 | 0.2166 | 0.4406 |
 | BPR-MF | – | – | – | – |
+### Findings so far
+
+- **The evaluation protocol changes the picture.** Popularity looks strong on the
+  fully-observed matrix (HitRate@10 = 1.0, NDCG@10 = 0.63. The ten most popular videos
+  are liked by 60% of users, against a 4.6% base rate) but weak on the time-based
+  validation split (Recall@50 = 0.029).
+- **Why the time split is hard for popularity:** A typical user had already been shown
+  22 of the 50 most popular videos before the cutoff, so those are excluded; only 3 of
+  the 100 most-liked videos before the cutoff are still in the top 100 after it, and 36%
+  of validation positives are on videos with no positive interaction in training
+  (26% are videos that first appear after the cutoff).
 
 ## Quickstart
 

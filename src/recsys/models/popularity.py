@@ -18,8 +18,8 @@ class PopularityRecommender(Recommender):
         self.n_items = n_items
 
     def fit(self, train_df: pd.DataFrame) -> PopularityRecommender:
-        positive_counts = train_df[train_df['label'] == 1]['item_idx'].to_numpy()
-        self.item_scores = np.bincount(positive_counts, minlength=self.n_items)
+        positive_items = train_df[train_df['label'] == 1]['item_idx'].to_numpy()
+        self.item_scores = np.bincount(positive_items, minlength=self.n_items)
         return self
 
     def score_users(self, user_idx: np.ndarray) -> np.ndarray:
