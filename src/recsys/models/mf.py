@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import torch
 from torch import nn
+import torch.nn.functional as F
 
 from recsys.models.base import Recommender
 
@@ -20,20 +21,26 @@ class MFModel(nn.Module):
 
     def __init__(self, n_users: int, n_items: int, dim: int) -> None:
         super().__init__()
-        raise NotImplementedError("MFModel.__init__")
+        self.n_users = n_users
+        self.n_items = n_items
+        self.dim = dim
+        self.user_emb = nn.Embedding(self.n_users, self.dim)
+        self.item_emb = nn.Embedding(self.n_items, self.dim)
+        nn.init.normal_(self.user_emb.weight, std=0.1)
+        nn.init.normal_(self.item_emb.weight, std=0.1)
 
     def forward(self, user_idx: torch.Tensor, item_idx: torch.Tensor) -> torch.Tensor:
         """Scores for paired users and items. Both inputs have shape (B,); output has shape (B,)."""
-        raise NotImplementedError("MFModel.forward")
+        return (self.user_emb(user_idx) * self.item_emb(item_idx)).sum(dim=-1)
 
     def score_all(self, user_idx: torch.Tensor) -> torch.Tensor:
         """Scores of every item for each user. Input shape (B,); output shape (B, n_items)."""
-        raise NotImplementedError("MFModel.score_all")
+        return self.user_emb(user_idx) @ self.item_emb.weight.T
 
 
 def bpr_loss(pos_scores: torch.Tensor, neg_scores: torch.Tensor) -> torch.Tensor:
     """Bayesian Personalized Ranking loss: mean of -log(sigmoid(pos - neg)). Returns a scalar."""
-    raise NotImplementedError("bpr_loss")
+    return -F.logsigmoid(pos_scores - neg_scores).mean()
 
 
 class MFRecommender(Recommender):
