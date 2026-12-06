@@ -82,8 +82,37 @@ class MFRecommender(Recommender):
         self.loss_history: list[float] = []
 
     def fit(self, train_df: pd.DataFrame) -> MFRecommender:
-        raise NotImplementedError("MFRecommender.fit")
+        torch.manual_seed(self.seed)
+        pos_df = train_df[train_df['label'] == 1]
+        users = torch.tensor(pos_df['user_idx'].to_numpy(), dtype=torch.long, device=self.device)
+        items = torch.tensor(pos_df['item_idx'].to_numpy(), dtype=torch.long, device=self.device)
+        n = len(users)
+        self.model = MFModel(self.n_users, self.n_items, self.dim).to(self.device)
+        optimizer = torch.optim.Adam(self.model.parameters(), lr = self.lr, weight_decay = self.weight_decay)
+        self.loss_history = []
+        for epoch in range(self.epochs):
+            perm = torch.randperm(n, device=self.device)
+            total = 0.0
+            for start in range(0, n, self.batch_size):
+                idx = perm[start: start + self.batch_size]
+                users_batch = users[idx].to(self.device)
+                items_batch = items[idx].to(self.device)
+                neg_items_batch = torch.randint(0, self.n_items, size=items_batch.shape, device=self.device)
+                loss = bpr_loss(self.model(users_batch, items_batch), self.model(users_batch, neg_items_batch))
+                optimizer.zero_grad()
+                loss.backward()
+                optimizer.step()
+                total += loss.item() * len(idx)
+            self.loss_history.append(total / n)
+        return self
+
+
+
+
 
     def score_users(self, user_idx: np.ndarray) -> np.ndarray:
         """Return a NumPy float array of shape (len(user_idx), n_items)."""
-        raise NotImplementedError("MFRecommender.score_users")
+        with torch.no_grad():
+            users = torch.tensor(user_idx, dtype = torch.long, device = self.device)
+            scores = self.model.score_all(users).cpu().numpy()
+        return scores
