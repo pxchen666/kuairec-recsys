@@ -3,8 +3,7 @@
 A multi-stage recommender system (candidate retrieval followed by ranking) built on the
 [KuaiRec](https://github.com/chongminggao/KuaiRec) short-video dataset.
 
-**Status: work in progress.** Phase 1 is under development; the results table below is filled in
-as each phase lands.
+**Status: work in progress.** Phase 1 (data pipeline and baselines) is complete.
 
 ## Why KuaiRec
 
@@ -17,7 +16,7 @@ for an online experiment.
 
 ## Roadmap
 
-- [ ] **Phase 1** — data pipeline; popularity and BPR matrix-factorization baselines
+- [x] **Phase 1** — data pipeline; popularity and BPR matrix-factorization baselines
 - [ ] **Phase 2** — two-tower retrieval model with FAISS vector search
 - [ ] **Phase 3** — sequential Transformer ranking model
 - [ ] **Phase 4** — evaluation and ablations on the fully-observed matrix
@@ -38,7 +37,7 @@ least twice the video's length. Metrics: Recall@K, NDCG@K and HitRate@K.
 | Model | Recall@50 (val) | NDCG@50 (val) | Recall@50 (test_full) | NDCG@50 (test_full) |
 |---|---|---|---|---|
 | Popularity | 0.0285 | 0.0131 | 0.2166 | 0.4406 |
-| BPR-MF | – | – | – | – |
+| BPR-MF | 0.0467 | 0.0229 | 0.2571 | 0.4865 |
 ### Findings so far
 
 - **The evaluation protocol changes the picture.** Popularity looks strong on the
@@ -50,6 +49,15 @@ least twice the video's length. Metrics: Recall@K, NDCG@K and HitRate@K.
   the 100 most-liked videos before the cutoff are still in the top 100 after it, and 36%
   of validation positives are on videos with no positive interaction in training
   (26% are videos that first appear after the cutoff).
+- **Personalization helps, but the size of the gain depends on the protocol.** BPR-MF
+  beats popularity under both protocols, but Recall@50 improves by 64% on the time-based
+  split (0.029 → 0.047) and by only 19% on the fully-observed matrix (0.217 → 0.257).
+  At the top of the list the two are nearly tied on the fully-observed matrix
+  (NDCG@10 0.628 vs 0.642), because the most popular videos are liked by most users.
+- **Next: cold-start videos.** MF cannot score videos that had no positive interaction
+  in training, which caps its validation recall. Phase 2 adds content features in a
+  two-tower retrieval model.
+
 
 ## Quickstart
 
